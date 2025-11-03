@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: workflow_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-workflow_db}
+      MYSQL_USER: ${MYSQL_USER:-workflow_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-workflow_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: workflow_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+
+  api:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: workflow_api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./server:/app
+      - ./uploads:/app/uploads
+    environment:
+      DATABASE_URL: mysql+pymysql://workflow_user:workflow_password@mysql:3306/workflow_db
+      REDIS_URL: redis://redis:6379/0
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      UPLOAD_DIR: /app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  celery_worker:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: workflow_celery_worker
+    volumes:
+      - ./server:/app
+      - ./uploads:/app/uploads
+    environment:
+      DATABASE_URL: mysql+pymysql://workflow_user:workflow_password@mysql:3306/workflow_db
+      REDIS_URL: redis://redis:6379/0
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      UPLOAD_DIR: /app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: celery -A tasks worker --loglevel=info
+
+  celery_flower:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: workflow_celery_flower
+    ports:
+      - "5555:5555"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - redis
+      - celery_worker
+    command: celery -A tasks flower --port=5555
+
+volumes:
+  mysql_data:
+  redis_data:

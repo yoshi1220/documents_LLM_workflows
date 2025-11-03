@@ -1,0 +1,30 @@
+{
+  "include": [
+    "."
+  ],
+  "exclude": [
+    "**/venv",
+    "**/__pycache__",
+    "**/.pytest_cache",
+    "**/htmlcov",
+    "**/node_modules"
+  ],
+  "venvPath": ".",
+  "venv": "venv",
+  "pythonVersion": "3.12",
+  "pythonPlatform": "Windows",
+  "typeCheckingMode": "basic",
+  "reportMissingImports": true,
+  "reportMissingTypeStubs": false,
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "pythonVersion": "3.12",
+      "pythonPlatform": "Windows",
+      "extraPaths": [
+        ".",
+        "./venv/Lib/site-packages"
+      ]
+    }
+  ]
+}

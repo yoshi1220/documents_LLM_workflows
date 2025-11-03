@@ -1,0 +1,30 @@
+# Web Framework
+fastapi==0.110.0
+uvicorn[standard]==0.27.1
+python-multipart==0.0.9
+
+# Database
+sqlalchemy==2.0.27
+pymysql==1.1.0
+alembic==1.13.1
+
+# Async Processing
+celery==5.3.6
+redis==5.0.1
+flower==2.0.1
+
+# PDF Processing
+PyPDF2==3.0.1
+pdfplumber==0.11.0
+
+# LLM
+openai==1.14.0
+google-genai==1.0.0
+anthropic==0.39.0
+
+# Data Validation
+pydantic==2.6.1
+pydantic-settings==2.1.0
+
+# Utilities
+python-dotenv==1.0.1
